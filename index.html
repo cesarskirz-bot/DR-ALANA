@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Plantão Rápido – Prescrições por sistema</title>
+<style>
+:root{--bg:#f6f8fc;--card:#fff;--tx:#14213d;--mu:#5b6780;--pr:#2563eb;--pl:#e3ecff;--bd:#dde4f0;--wa:#fff4d6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1624;--card:#18223a;--tx:#e8eefc;--mu:#9aa8c7;--pr:#7aa2ff;--pl:#23325a;--bd:#2a3858;--wa:#3a3115}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pr);color:#fff;padding:20px 16px}header h1{margin:0;font-size:1.4rem}header p{margin:4px 0 0;opacity:.9;font-size:.9rem}
+main{max-width:760px;margin:0 auto;padding:12px 14px 40px}
+input{width:100%;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);font-size:1rem}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}.chip{flex:none;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 13px;border-radius:99px;cursor:pointer;font-size:.88rem}.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--mu);margin:20px 0 8px}
+.d{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.d>button{width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:13px 14px;font:inherit;font-weight:600;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.d>button::after{content:"▾";color:var(--mu)}.d.open>button::after{content:"▴"}
+.b{display:none;padding:0 14px 14px}.d.open .b{display:block}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tab{border:0;background:var(--pl);color:var(--tx);padding:7px 14px;border-radius:8px;cursor:pointer;font:inherit;font-size:.88rem}.tab.on{background:var(--pr);color:#fff}
+ul{margin:0;padding-left:18px}li{margin-bottom:7px}li b{color:var(--pr)}
+.none{color:var(--mu);font-style:italic}
+footer{background:var(--wa);border-radius:12px;padding:12px 14px;font-size:.82rem;margin-top:24px}
+</style></head><body>
+<header><h1>💊 Plantão Rápido</h1><p>Prescrições por sistema · adulto e criança · na unidade</p></header>
+<main><input id="q" type="search" placeholder="Buscar doença, sintoma ou medicamento…"><div class="chips" id="ch"></div><div id="ls"></div>
+<footer><b>Material de apoio a profissionais de saúde.</b> Não substitui o raciocínio clínico: adapte a idade, peso, alergias e comorbidades. Fórmulas pediátricas usam o peso em kg. Fontes: Drive de Prescrições (Dra. Camilla Rocha), Prescrições PS Adulto e Prescrições Emerg. Ped (Aninha). Dados transcritos dos PDFs; confira com a fonte antes de prescrever.</footer></main>
+<script>
+// [sistema, doença, adulto[], criança[], na unidade[]]
+const D=[
+["Respiratório","Asma aguda leve/moderada (J45.0)",["Prednisona 20 mg — 1 cp VO 12/12h por 5 dias","Salbutamol xarope 2 mg/5 mL — 5 mL VO 8/8h por 5 dias","Salbutamol spray 100 mcg — 2 jatos 6/6h até 5 dias, com espaçador"],["Prednisolona 3 mg/mL — (peso/3) mL VO 1x/dia pela manhã por 5 dias (máx. 20 mL/dia)","Prednisolona gotas 11 mg/mL — 2 gotas/kg 1x/dia pela manhã por 5 dias","Aerolin spray 100 mcg com espaçador — 4/4h por 2 dias, depois 6/6h por 3 dias (nº de jatos: ver fonte)","Nebulização: SF 0,9% 3 mL + Fenoterol 5 mg/mL + Ipratrópio 0,25 mg/mL (nº de gotas conforme peso) 6/6h por 5 dias"],["Sulfato de magnésio 50% IV: 0,1 mL × peso + 100 mL SF 0,9% em 1h (criança)","Hidrocortisona IV 5 mg/kg/dose 6/6h (criança)"]],
+["Respiratório","DPOC em exacerbação (J44.1)",["Prednisona 20 mg — 1 cp 12/12h por 5 dias","Azitromicina 500 mg — 1 cp 1x/dia por 5 dias","Salbutamol spray — 2 jatos 6/6h com espaçador"],[],["Inalação: 5 gotas Fenoterol + 5 gotas Ipratrópio em 5 mL SF 0,9%","Hidrocortisona 100 mg EV ou IM"]],
+["Respiratório","Pneumonia comunitária (J18.9)",["Sem risco de resistência / alergia a betalactâmico: Azitromicina 500 mg 1x/dia por 5 dias","Suspeita pneumococo/H. influenzae: Amoxicilina+Clavulanato 500+125 mg 8/8h por 7 dias","Suspeita atípicos: Amox+Clav 500+125 mg 8/8h + Claritromicina 500 mg 12/12h por 7 dias","Grave/comorbidades: Levofloxacino 750 mg 1x/dia por 7 dias","Em todos: Prednisona 20 mg 12/12h por 5 dias; Ambroxol 6 mg/mL 5 mL 8/8h por 5 dias; Dipirona 500 mg 6/6h se dor/febre"],["Amoxicilina 400 mg/5 mL — (peso/3) mL 12/12h por 10 dias","Amox+Clav 400+57 mg/5 mL — (peso/3) mL 12/12h por 10 dias","Azitromicina 200 mg/5 mL — (peso/4) mL 1x/dia por 5 dias, pneumonia atípica (máx. 12 mL)"],["Ampicilina 1 g IV: (peso/4) mL + 10 mL AD 6/6h (criança)","Ceftriaxona 1 g: (peso/2) mL + 50 mL SF 12/12h, máx. 4 g/dia (criança)"]],
+["Respiratório","Síndrome gripal viral (J11.1)",["Dipirona 500 mg — 1 cp 6/6h se febre/dor","Loratadina 10 mg — 1 cp 1x/dia por 5 dias","Ibuprofeno 300 mg — 1 cp 8/8h por 3 dias"],["Ver “Febre e dor”","Rinosoro infantil — 2 jatos em cada narina 2/2h e antes das refeições/dormir","SF 0,9% — lavagem nasal 5 mL 4/4h por 5 dias"],["Dipirona 1 g IM + orientar repouso e hidratação"]],
+["Respiratório","Sinusite aguda (J01.9)",["Amoxicilina+Clavulanato 500+125 mg — 1 cp 8/8h por 10 dias","Loratadina 10 mg — 1 cp 1x/dia por 7 dias","Dipirona 500 mg — 1 cp 6/6h se dor/febre"],[],["Dipirona 1 g IM + lavagem nasal com SF 0,9%"]],
+["Respiratório","Rinite alérgica (J30.9)",["Loratadina 10 mg — 1 cp 1x/dia por 7 dias","SF 0,9% nasal — 3-5 gotas em cada narina 3x/dia"],["Desloratadina 2,5 mg/5 mL — 2-5a: 2,5 mL; 6-11a: 5 mL; >12a: 10 mL, 1x/dia por 7 dias","Rinosoro hipertônico 3% — 1 jato em cada narina 4/4h"],["Dexclorfeniramina 5 mg IM se crise alérgica intensa"]],
+["Respiratório","Tosse",["Seca: Benzonatato 100 mg 1 cp 8/8h por até 5 dias"],["Seca: Antux xarope 1,5 mg/mL — 2-3a: 2,5-5 mL 6-8h; >3a: 10 mL 6/6h","Seca: Percoff 6 mg/mL — 5 mL (<12a) ou 10 mL (>12a) 8/8h por 5 dias","Produtiva: Torante 15 mg/mL — 6-12a: 5 mL; >12a: 7,5 mL 8/8h por 5 dias"],[]],
+["Ouvido, nariz, garganta e olhos","Amigdalite (J03.9)",["Amoxicilina+Clavulanato 500+125 mg — 1 cp 8/8h por 7 dias","Ibuprofeno 300 mg — 1 cp 12/12h por 5 dias","Dipirona 500 mg — 1 cp 6/6h se dor/febre"],["Amoxicilina 250 mg/5 mL — (peso/3) mL 8/8h por 10 dias (máx. 10 mL)","Penicilina benzatina IM: 11-20 kg 600.000 UI; >20 kg 1.200.000 UI"],["Penicilina G benzatina 1,2 milhão UI IM, dose única (adulto)"]],
+["Digestório","Gastrite / DRGE / dispepsia (K29.7 / K21.9 / K30)",["Omeprazol 20 mg — 1 cp em jejum por 30 dias","Bromoprida 10 mg — 1 cp 3x/dia, 30 min antes das refeições","Escopolamina+Dipirona 10+250 mg — 1 cp 6/6h se dor"],["Omeprazol (comp.) — 5-10 kg: 5 mg; 10-20 kg: 10 mg; ≥20 kg: 20 mg 1x/dia por 20 dias"],["Dipirona 1 g IM + Ondansetrona 8 mg IM","Omeprazol IV 4 mg/mL: 1 mg/kg/dia (criança)"]],
+["Infecciosas e parasitoses","Febre e dor (antitérmicos / analgésicos)",["Dipirona 500 mg — 1 cp VO 6/6h se febre ou dor"],["Dipirona 500 mg/mL gotas — 1 gota/kg/dose 6/6h","Dipirona 50 mg/mL — (kg/2) mL 6/6h","Paracetamol gotas 200 mg/mL — 1 gota/kg/dose 6/6h","Paracetamol bebê 100 mg/mL — (peso × 0,15) mL 6/6h","Ibuprofeno 100 mg/mL gotas — 1 gota/kg/dose 6/6h; 50 mg/mL: 2 gotas/kg/dose","Considerar febre: temperatura axilar ≥37,8 °C"],["Dipirona 1 g IM (adulto)","Dipirona 500 mg/mL: peso × 0,03 mL IV (criança)"]]
+];
+const sys=[...new Set(D.map(d=>d[0]))];let cur="Todos";
+const $=s=>document.querySelector(s);
+const ch=$("#ch");["Todos",...sys].forEach(s=>{const b=document.createElement("button");b.className="chip"+(s==cur?" on":"");b.textContent=s;b.onclick=()=>{cur=s;[...ch.children].forEach(c=>c.classList.toggle("on",c==b));render()};ch.append(b)});
+const li=a=>a.length?"<ul>"+a.map(x=>{const i=x.indexOf(" — ");return"<li>"+(i>0?"<b>"+x.slice(0,i)+"</b> — "+x.slice(i+3):x)+"</li>"}).join("")+"</ul>":'<p class="none">Sem conduta específica neste material.</p>';
+function render(){const t=$("#q").value.toLowerCase().trim(),box=$("#ls");box.innerHTML="";
+sys.filter(s=>cur=="Todos"||s==cur).forEach(s=>{const items=D.filter(d=>d[0]==s&&(!t||JSON.stringify(d).toLowerCase().includes(t)));if(!items.length)return;
+const h=document.createElement("h2");h.textContent=s;box.append(h);
+items.forEach(d=>{const e=document.createElement("div");e.className="d"+(t?" open":"");
+const tabs=[["Adulto",d[2]],["Criança",d[3]],["Na unidade",d[4]]];let on=d[2].length?0:d[3].length?1:2;
+e.innerHTML='<button>'+d[1]+'</button><div class="b"><div class="tabs"></div><div class="c"></div></div>';
+const tb=e.querySelector(".tabs"),c=e.querySelector(".c");
+const draw=()=>{tb.innerHTML="";tabs.forEach((x,i)=>{const b=document.createElement("button");b.className="tab"+(i==on?" on":"");b.textContent=x[0];b.onclick=()=>{on=i;draw()};tb.append(b)});c.innerHTML=li(tabs[on][1])};
+draw();e.querySelector("button").onclick=()=>e.classList.toggle("open");box.append(e)})});
+if(!box.children.length)box.innerHTML='<p class="none">Nada encontrado.</p>'}
+$("#q").oninput=render;render();
+</script></body></html>
